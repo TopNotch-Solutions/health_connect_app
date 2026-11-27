@@ -57,6 +57,14 @@ interface RequestStatus {
       postcode?: string;
     };
     icd10Code?: string;
+    secondaryIcd10Code?: string;
+    additionalIcds?: Array<{
+      code?: string;
+      ICD_10_code?: string;
+      maf?: string;
+      MAF?: string;
+      price?: number;
+    }>;
   };
   ailmentCategoryId?: {
     _id: string;
@@ -139,6 +147,8 @@ const toHistoryItem = (request: RequestStatus): HistoryItem => ({
             }
           : undefined,
         icd10Code: request.medicalAidDetails.icd10Code,
+        secondaryIcd10Code: request.medicalAidDetails.secondaryIcd10Code,
+        additionalIcds: request.medicalAidDetails.additionalIcds,
       }
     : undefined,
 });

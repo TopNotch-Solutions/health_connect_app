@@ -64,10 +64,19 @@ type MedicalAidConsultation = {
     medicalAidImage?: string;
     membershipNumber?: string;
     maf?: string;
+    secondaryMaf?: string;
     mainMemberName?: string;
     mainMemberId?: string;
     residentialAddress?: string;
     icd10Code?: string;
+    secondaryIcd10Code?: string;
+    additionalIcds?: Array<{
+      code?: string;
+      ICD_10_code?: string;
+      maf?: string;
+      MAF?: string;
+      price?: number;
+    }>;
   };
   medicalAidClaimDownload?: {
     downloaded?: boolean;
@@ -132,6 +141,23 @@ function sortNotDownloadedFirst(items: MedicalAidConsultation[]) {
     const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
     return bTime - aTime;
   });
+}
+
+function formatIcd10Codes(
+  details?: MedicalAidConsultation["medicalAidDetails"],
+): string {
+  if (!details) return "—";
+  const codes: string[] = [];
+  if (details.icd10Code) codes.push(String(details.icd10Code).trim());
+  if (Array.isArray(details.additionalIcds) && details.additionalIcds.length) {
+    for (const item of details.additionalIcds) {
+      const code = String(item?.code || item?.ICD_10_code || "").trim();
+      if (code) codes.push(code);
+    }
+  } else if (details.secondaryIcd10Code) {
+    codes.push(String(details.secondaryIcd10Code).trim());
+  }
+  return codes.filter(Boolean).join(", ") || "—";
 }
 
 function formatMoney(amount?: number) {
@@ -1110,7 +1136,7 @@ function ConsultationClaimCard({
         <MetaRow
           icon="hash"
           label="ICD-10"
-          value={item.medicalAidDetails?.icd10Code || "—"}
+          value={formatIcd10Codes(item.medicalAidDetails)}
         />
         <MetaRow
           icon="hash"

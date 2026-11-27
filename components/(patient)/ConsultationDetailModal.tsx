@@ -60,8 +60,33 @@ export interface HistoryItem {
       postcode?: string;
     };
     icd10Code?: string;
+    secondaryIcd10Code?: string;
+    additionalIcds?: Array<{
+      code?: string;
+      ICD_10_code?: string;
+      maf?: string;
+      MAF?: string;
+      price?: number;
+    }>;
   };
   createdAt?: string;
+}
+
+function formatMedicalAidIcdCodes(
+  details?: NonNullable<HistoryItem["medicalAidDetails"]>,
+): string {
+  if (!details) return "";
+  const codes: string[] = [];
+  if (details.icd10Code) codes.push(String(details.icd10Code).trim());
+  if (Array.isArray(details.additionalIcds) && details.additionalIcds.length) {
+    for (const item of details.additionalIcds) {
+      const code = String(item?.code || item?.ICD_10_code || "").trim();
+      if (code) codes.push(code);
+    }
+  } else if (details.secondaryIcd10Code) {
+    codes.push(String(details.secondaryIcd10Code).trim());
+  }
+  return codes.filter(Boolean).join(", ");
 }
 
 const PRESCRIPTION_STATUSES = new Set([
@@ -453,11 +478,11 @@ export default function ConsultationDetailModal({
                     </View>
                   </View>
                 ) : null}
-                {item.medicalAidDetails?.icd10Code ? (
+                {formatMedicalAidIcdCodes(item.medicalAidDetails) ? (
                   <DetailRow
                     icon="hash"
                     label="ICD-10"
-                    value={item.medicalAidDetails.icd10Code}
+                    value={formatMedicalAidIcdCodes(item.medicalAidDetails)}
                   />
                 ) : null}
                 {item.medicalAidDetails?.membershipNumber ||

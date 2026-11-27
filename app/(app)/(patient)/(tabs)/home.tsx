@@ -421,6 +421,9 @@ export default function PatientHomeScreen() {
                         }
                       : undefined,
                     icd10Code: item.medicalAidDetails.icd10Code,
+                    secondaryIcd10Code:
+                      item.medicalAidDetails.secondaryIcd10Code,
+                    additionalIcds: item.medicalAidDetails.additionalIcds,
                   }
                 : undefined,
             };
