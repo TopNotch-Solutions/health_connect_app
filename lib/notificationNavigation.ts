@@ -7,14 +7,6 @@ import type { Href } from "expo-router";
 
 export type NotificationNavRole = "patient" | "provider";
 
-const PROVIDER_ROLES = new Set([
-  "doctor",
-  "nurse",
-  "physiotherapist",
-  "social worker",
-  "pharmacist",
-]);
-
 /** Pending tap while auth is still loading / user not yet restored. */
 let pendingNotificationData: Record<string, unknown> | null = null;
 
@@ -24,9 +16,9 @@ export function toNotificationNavRole(
   const normalized = String(role || "")
     .trim()
     .toLowerCase();
+  if (!normalized) return null;
   if (normalized === "patient") return "patient";
-  if (PROVIDER_ROLES.has(normalized)) return "provider";
-  return null;
+  return "provider";
 }
 
 function asString(value: unknown): string | undefined {
@@ -93,6 +85,18 @@ export function resolveNotificationHref(
 
   // Prescriptions — patient waiting room / provider requests
   if (prescriptionId || type.includes("prescription")) {
+    return role === "patient"
+      ? "/(app)/(patient)/waiting-room"
+      : "/(app)/(provider)/requests";
+  }
+
+  // Consultation chat message
+  if (type === "consultation_message") {
+    const consultationId =
+      asString(data.consultationId) || asString(data.requestId);
+    if (consultationId) {
+      return `/consultation-chat?consultationId=${encodeURIComponent(consultationId)}`;
+    }
     return role === "patient"
       ? "/(app)/(patient)/waiting-room"
       : "/(app)/(provider)/requests";

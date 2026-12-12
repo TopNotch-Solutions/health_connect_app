@@ -1,11 +1,11 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Image,
   Linking,
   Platform,
   StyleSheet,
@@ -37,6 +37,8 @@ const COLORS = {
   footer: "#6B7280",
 };
 
+const RETURNING_USER_KEY = "has-opened-sign-in-v1";
+
 const SignInScreen = () => {
   const router = useRouter();
   const { login } = useAuth();
@@ -47,6 +49,8 @@ const SignInScreen = () => {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [renderError, setRenderError] = useState<string | null>(null);
+  const [isReturningUser, setIsReturningUser] = useState(false);
+  const [greetingReady, setGreetingReady] = useState(false);
   const [credentialError, setCredentialError] = useState<{
     message: string;
     type: "invalid" | "network" | "server";
@@ -54,6 +58,7 @@ const SignInScreen = () => {
   const credentialErrorAnim = useRef(new Animated.Value(0)).current;
   const credentialErrorHeight = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const logoPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(fadeAnim, {
@@ -62,6 +67,48 @@ const SignInScreen = () => {
       useNativeDriver: true,
     }).start();
   }, [fadeAnim]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const seen = await AsyncStorage.getItem(RETURNING_USER_KEY);
+        if (!mounted) return;
+        if (seen === "true") {
+          setIsReturningUser(true);
+        } else {
+          setIsReturningUser(false);
+          await AsyncStorage.setItem(RETURNING_USER_KEY, "true");
+        }
+      } catch {
+        if (mounted) setIsReturningUser(false);
+      } finally {
+        if (mounted) setGreetingReady(true);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(logoPulse, {
+          toValue: 1.08,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(logoPulse, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    pulse.start();
+    return () => pulse.stop();
+  }, [logoPulse]);
 
   const showCredentialError = (
     errorMessage: string,
@@ -240,22 +287,38 @@ const SignInScreen = () => {
               enableAutomaticScroll
               extraScrollHeight={KEYBOARD_AWARE_EXTRA_SCROLL}
             >
-              <View style={styles.brandRow}>
-                <View style={styles.logoGlow}>
-                  <Image
-                    source={require("../../assets/images/connectlogo.png")}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                </View>
-                <View style={styles.brandTextWrap}>
-                  <Text style={styles.brandTitle}>Health Connect</Text>
-                  <Text style={styles.brandSubtitle}>Namibia</Text>
-                </View>
+              <View style={styles.brandHero}>
+                <Animated.View
+                  style={[
+                    styles.logoBadge,
+                    { transform: [{ scale: logoPulse }] },
+                  ]}
+                >
+                  <View style={styles.logoBadgeInner}>
+                    <MaterialCommunityIcons
+                      name="heart-pulse"
+                      size={36}
+                      color={COLORS.white}
+                    />
+                  </View>
+                  <View style={styles.logoSpark}>
+                    <Feather name="zap" size={12} color="#F59E0B" />
+                  </View>
+                </Animated.View>
+                <Text style={styles.brandTitle}>Health Connect</Text>
+                <Text style={styles.brandTagline}>Care that finds you</Text>
               </View>
 
-              <Text style={styles.greeting}>Hello there!</Text>
-              <Text style={styles.greetingSub}>Welcome back.</Text>
+              {greetingReady ? (
+                <>
+                  <Text style={styles.greeting}>Hello There</Text>
+                  <Text style={styles.greetingSub}>
+                    {isReturningUser ? "Welcome back" : "Welcome"}
+                  </Text>
+                </>
+              ) : (
+                <View style={styles.greetingPlaceholder} />
+              )}
 
               {credentialError ? (
                 <Animated.View
@@ -475,37 +538,57 @@ const styles = StyleSheet.create({
     borderRadius: 80,
     backgroundColor: COLORS.greenSoft,
   },
-  brandRow: {
-    flexDirection: "row",
+  brandHero: {
     alignItems: "center",
     marginBottom: 28,
     marginTop: 8,
   },
-  logoGlow: {
+  logoBadge: {
+    width: 88,
+    height: 88,
+    borderRadius: 28,
+    backgroundColor: COLORS.green,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
     shadowColor: COLORS.green,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.45,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
     shadowRadius: 16,
-    elevation: 8,
+    elevation: 10,
   },
-  logo: {
+  logoBadgeInner: {
     width: 72,
     height: 72,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  brandTextWrap: {
-    marginLeft: 14,
+  logoSpark: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#FFFBEB",
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    alignItems: "center",
+    justifyContent: "center",
   },
   brandTitle: {
     fontSize: 26,
-    fontWeight: "700",
+    fontWeight: "800",
     color: COLORS.textDark,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   },
-  brandSubtitle: {
-    fontSize: 22,
+  brandTagline: {
+    fontSize: 14,
     fontWeight: "600",
-    color: COLORS.textDark,
-    marginTop: -2,
+    color: COLORS.textMuted,
+    marginTop: 4,
   },
   greeting: {
     fontSize: 34,
@@ -518,6 +601,10 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: COLORS.textDark,
     letterSpacing: -0.5,
+    marginBottom: 28,
+  },
+  greetingPlaceholder: {
+    height: 90,
     marginBottom: 28,
   },
   credentialErrorBox: {

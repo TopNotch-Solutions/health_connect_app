@@ -3,19 +3,20 @@ import { StatusBar } from "expo-status-bar";
 import React from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AUTH_COLORS } from "../lib/authScreenTheme";
 import {
   ProfileSectionRail,
   profileFeatureStyles,
 } from "./ProfileFeatureShell";
-import { KEYBOARD_AWARE_EXTRA_SCROLL } from "./ScreenLayout";
 
 export { ProfileSectionRail, profileFeatureStyles };
 
@@ -76,20 +77,19 @@ export default function RegistrationFeatureShell({
         </View>
       </SafeAreaView>
 
-      <View style={styles.body}>
-        <KeyboardAwareScrollView
+      <KeyboardAvoidingView
+        style={styles.body}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          enableOnAndroid
-          enableAutomaticScroll
-          extraScrollHeight={KEYBOARD_AWARE_EXTRA_SCROLL}
-          extraHeight={footer ? 120 : 40}
         >
           {children}
-        </KeyboardAwareScrollView>
+        </ScrollView>
 
         {footer ? (
           <SafeAreaView edges={["bottom"]} style={styles.footerSafe}>
@@ -98,7 +98,7 @@ export default function RegistrationFeatureShell({
         ) : (
           <SafeAreaView edges={["bottom"]} style={styles.footerSafe} />
         )}
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }

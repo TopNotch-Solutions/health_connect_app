@@ -2180,6 +2180,44 @@ export default function ProviderRequests() {
                       />
                     </>
                   )}
+
+                  {/* Chat CTA — shown below all action buttons once accepted */}
+                  {request.status !== "searching" &&
+                    request.status !== "pending" && (
+                      <TouchableOpacity
+                        onPress={() =>
+                          router.push({
+                            pathname: "/consultation-chat",
+                            params: {
+                              consultationId: request._id,
+                              otherPartyName: displayPatientName,
+                              otherPartyRole: "Patient",
+                            },
+                          })
+                        }
+                        activeOpacity={0.88}
+                        style={requestCardStyles.chatCta}
+                      >
+                        <View style={requestCardStyles.chatCtaIconWrap}>
+                          <Feather name="message-circle" size={18} color="#FFFFFF" />
+                        </View>
+                        <View style={requestCardStyles.chatCtaTextWrap}>
+                          <Text style={requestCardStyles.chatCtaTitle}>
+                            {request.status === "completed"
+                              ? "Open Conversation"
+                              : "Message Patient"}
+                          </Text>
+                          <Text style={requestCardStyles.chatCtaSubtitle}>
+                            {request.status === "completed"
+                              ? "Review your consultation chat history"
+                              : `Chat live with ${displayPatientName.split(" ")[0] || "patient"}`}
+                          </Text>
+                        </View>
+                        <View style={requestCardStyles.chatCtaArrow}>
+                          <Feather name="arrow-right" size={16} color="#1D4ED8" />
+                        </View>
+                      </TouchableOpacity>
+                    )}
                 </View>
               );
             })}
@@ -2618,6 +2656,48 @@ const requestCardStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: AUTH_COLORS.green,
+  },
+  chatCta: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1.5,
+    borderColor: "#BFDBFE",
+  },
+  chatCtaIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "#1D4ED8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatCtaTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  chatCtaTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#1E3A8A",
+  },
+  chatCtaSubtitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#64748B",
+  },
+  chatCtaArrow: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#DBEAFE",
+    alignItems: "center",
+    justifyContent: "center",
   },
   statusNote: {
     flexDirection: "row",

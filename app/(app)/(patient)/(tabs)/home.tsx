@@ -728,14 +728,23 @@ export default function PatientHomeScreen() {
     }
   };
 
-  const getGreetingEmoji = () => {
+  const getGreetingIcon = (): {
+    name: keyof typeof Feather.glyphMap;
+    color: string;
+    bg: string;
+  } => {
     const hour = new Date().getHours();
-    if (hour < 12) return "???";
-    if (hour < 18) return "??";
-    return "??";
+    if (hour < 12) {
+      return { name: "sun", color: "#D97706", bg: "#FEF3C7" }; // warm amber
+    }
+    if (hour < 18) {
+      return { name: "cloud", color: "#0284C7", bg: "#E0F2FE" }; // sky blue
+    }
+    return { name: "moon", color: "#6D28D9", bg: "#EDE9FE" }; // soft violet
   };
 
   const greeting = getGreeting();
+  const greetingIcon = getGreetingIcon();
   const firstName =
     user?.fullname?.trim().split(/\s+/)[0] || "there";
 
@@ -763,9 +772,21 @@ export default function PatientHomeScreen() {
               <View style={styles.heroOrbSmall} pointerEvents="none" />
               <View style={styles.heroRow}>
                 <View style={styles.heroTextBlock}>
-                  <Text style={styles.heroEyebrow}>
-                    {greeting} {getGreetingEmoji()}
-                  </Text>
+                  <View style={styles.heroEyebrowRow}>
+                    <View
+                      style={[
+                        styles.heroGreetingIconWrap,
+                        { backgroundColor: greetingIcon.bg },
+                      ]}
+                    >
+                      <Feather
+                        name={greetingIcon.name}
+                        size={14}
+                        color={greetingIcon.color}
+                      />
+                    </View>
+                    <Text style={styles.heroEyebrow}>{greeting}</Text>
+                  </View>
                   <Text style={styles.heroName}>{firstName}</Text>
                   <Text style={styles.heroTagline}>
                     Care that comes to you — book a visit in a few taps.
@@ -1297,11 +1318,23 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 12,
   },
+  heroEyebrowRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+  heroGreetingIconWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   heroEyebrow: {
     fontSize: 14,
     fontWeight: "600",
     color: AUTH_COLORS.textMuted,
-    marginBottom: 4,
   },
   heroName: {
     fontSize: 28,

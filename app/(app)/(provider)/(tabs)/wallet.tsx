@@ -237,7 +237,7 @@ export default function TransactionsScreen() {
     setIsFetchingPackages(true);
     try {
       const response = await apiClient.get(
-        `/app/packages/all/${user.role.toLowerCase()}`,
+        `/app/packages/all/${encodeURIComponent(user.role.trim().toLowerCase())}`,
       );
       if (response.data?.status === "SUCCESS") {
         setPackages(response.data.data || []);

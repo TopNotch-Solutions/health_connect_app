@@ -29,6 +29,7 @@ import RegistrationFeatureShell, {
 import TermsConditionsModal from "../../../components/TermsConditionsModal";
 import { namibianRegions } from "../../../constants/locations";
 import apiClient from "../../../lib/api";
+import { validateNamibianNationalId } from "../../../lib/namibianIdValidation";
 import { AUTH_COLORS, authScreenStyles } from "../../../lib/authScreenTheme";
 import {
     iosPasswordToggleButtonStyle,
@@ -372,24 +373,32 @@ const UploadBox = ({
   <TouchableOpacity
     onPress={onPick}
     activeOpacity={0.85}
-    className={`border rounded-xl items-center justify-center h-32 flex-1 overflow-hidden ${
-      error ? "border-red-400" : "border-[#BBF7D0]"
-    }`}
-    style={{ backgroundColor: "rgba(187, 247, 208, 0.35)" }}
+    style={{
+      width: "100%",
+      height: 128,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: error ? "#F87171" : "#86EFAC",
+      backgroundColor: "rgba(187, 247, 208, 0.35)",
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    }}
   >
     {file ? (
       <>
         {isImage && (file as PickedImage)?.uri ? (
           <Image
             source={{ uri: (file as PickedImage)!.uri }}
-            className="w-full h-full"
+            style={{ width: "100%", height: "100%" }}
             resizeMode="cover"
           />
         ) : (
-          <View className="items-center justify-center p-2 w-full h-full">
+          <View style={{ alignItems: "center", justifyContent: "center", padding: 8, width: "100%", height: "100%" }}>
             <Feather name="check-circle" size={32} color={AUTH_COLORS.green} />
             <Text
-              className="text-secondary font-semibold mt-2 text-center"
+              style={{ color: "#4B5563", fontWeight: "600", marginTop: 8, textAlign: "center", fontSize: 12 }}
               numberOfLines={2}
             >
               {(file as any)?.name ||
@@ -400,9 +409,9 @@ const UploadBox = ({
         )}
       </>
     ) : (
-      <View className="items-center justify-center w-full h-full">
+      <View style={{ alignItems: "center", justifyContent: "center", padding: 8, width: "100%", height: "100%" }}>
         <Feather name={icon} size={32} color={AUTH_COLORS.textMuted} />
-        <Text className="text-[#14532D] font-semibold mt-2 text-center">
+        <Text style={{ color: "#14532D", fontWeight: "600", marginTop: 8, textAlign: "center", fontSize: 14 }}>
           {label}
         </Text>
       </View>
@@ -909,11 +918,13 @@ export default function ProviderRegistrationScreen() {
         newErrors.confirmPassword = "Please confirm your password";
       else if (accountInfo.password !== accountInfo.confirmPassword)
         newErrors.confirmPassword = "Passwords do not match";
-      if (!accountInfo.nationalId.trim())
-        newErrors.nationalId = "National ID is required";
-      else if (!/^\d{11}$/.test(accountInfo.nationalId))
-        newErrors.nationalId =
-          "National ID must be exactly 11 numeric characters";
+      const idCheck = validateNamibianNationalId(
+        accountInfo.nationalId,
+        accountInfo.dateOfBirth,
+      );
+      if (!idCheck.valid) {
+        newErrors.nationalId = idCheck.error;
+      }
       if (!accountInfo.gender) newErrors.gender = "Please select your gender";
       if (!documents.idDocumentFront)
         newErrors.idDocumentFront = "Please upload the front of your ID";

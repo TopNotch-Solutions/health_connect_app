@@ -356,15 +356,9 @@ const ProtectedLayout = () => {
             // User is logged in but on auth/verification/root screens
             // Redirect based on user role
             if (user?.role === "patient") {
-              router.replace("/(app)/(patient)/home");
-            } else if (
-              user?.role === "doctor" ||
-              user?.role === "nurse" ||
-              user?.role === "physiotherapist" ||
-              user?.role === "social worker" ||
-              user?.role === "pharmacist"
-            ) {
-              router.replace("/(app)/(provider)/home");
+              router.replace("/(app)/(patient)/(tabs)/home");
+            } else if (user?.role) {
+              router.replace("/(app)/(provider)/(tabs)/home");
             } else {
               // Fallback if role is not set
               console.warn("User has unknown role:", user?.role);
@@ -377,17 +371,10 @@ const ProtectedLayout = () => {
 
             if (user?.role === "patient" && inProvider) {
               // Patient trying to access provider area
-              router.replace("/(app)/(patient)/home");
-            } else if (
-              (user?.role === "doctor" ||
-                user?.role === "nurse" ||
-                user?.role === "physiotherapist" ||
-                user?.role === "social worker" ||
-                user?.role === "pharmacist") &&
-              inPatient
-            ) {
+              router.replace("/(app)/(patient)/(tabs)/home");
+            } else if (user?.role && user.role !== "patient" && inPatient) {
               // Provider trying to access patient area
-              router.replace("/(app)/(provider)/home");
+              router.replace("/(app)/(provider)/(tabs)/home");
             }
           }
         }

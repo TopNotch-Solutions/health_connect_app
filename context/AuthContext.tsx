@@ -26,14 +26,7 @@ export interface User {
   userId: string;
   fullname: string;
   email: string;
-  role:
-    | "patient"
-    | "provider"
-    | "doctor"
-    | "nurse"
-    | "physiotherapist"
-    | "social worker"
-    | "pharmacist";
+  role: string;
   consultations?: number; // New field for available consultations
   cellphoneNumber?: string;
   walletID?: string;

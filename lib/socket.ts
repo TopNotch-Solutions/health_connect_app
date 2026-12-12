@@ -15,49 +15,13 @@ class SocketService {
   } | null = null;
   private eventListeners: Map<string, Set<Function>> = new Map(); // FIX #5: Track listeners for cleanup
 
-  private readonly VALID_ROLES = new Set([
-    "patient",
-    "doctor",
-    "nurse",
-    "physiotherapist",
-    "social worker",
-    "pharmacist",
-  ]);
-
-  private normalizeRole(
-    role?: string,
-  ):
-    | "patient"
-    | "doctor"
-    | "nurse"
-    | "physiotherapist"
-    | "social worker"
-    | "pharmacist"
-    | undefined {
+  private normalizeRole(role?: string): string | undefined {
     if (!role) return undefined;
     const normalizedRole = role.trim().toLowerCase();
-    if (!this.VALID_ROLES.has(normalizedRole)) {
-      return undefined;
-    }
-    return normalizedRole as
-      | "patient"
-      | "doctor"
-      | "nurse"
-      | "physiotherapist"
-      | "social worker"
-      | "pharmacist";
+    return normalizedRole || undefined;
   }
 
-  connect(
-    userId: string,
-    role?:
-      | "patient"
-      | "doctor"
-      | "nurse"
-      | "physiotherapist"
-      | "social worker"
-      | "pharmacist",
-  ) {
+  connect(userId: string, role?: string) {
     const normalizedRole = this.normalizeRole(role);
     this.pendingUserId = userId;
 
@@ -1168,6 +1132,118 @@ class SocketService {
     if (this.socket) {
       this.socket.off(event);
     }
+  }
+
+  // Consultation chat helpers (100% Socket.IO)
+  joinConsultationChat(consultationId: string) {
+    if (!this.socket || !consultationId) return;
+    this.socket.emit("joinConsultationChat", { consultationId });
+  }
+
+  leaveConsultationChat(consultationId: string) {
+    if (!this.socket || !consultationId) return;
+    this.socket.emit("leaveConsultationChat", { consultationId });
+  }
+
+  getConsultationMessages(
+    consultationId: string,
+    userId: string,
+  ): Promise<{ ok: boolean; messages?: any[]; chatOpen?: boolean; status?: string; message?: string }> {
+    return new Promise((resolve) => {
+      if (!this.socket) {
+        resolve({ ok: false, message: "Socket not connected." });
+        return;
+      }
+      this.socket.emit(
+        "getConsultationMessages",
+        { consultationId, userId },
+        (res: any) => resolve(res || { ok: false, message: "No response from server." }),
+      );
+    });
+  }
+
+  sendConsultationMessage(
+    consultationId: string,
+    userId: string,
+    text: string,
+  ): Promise<{ ok: boolean; message?: any }> {
+    return new Promise((resolve) => {
+      if (!this.socket) {
+        resolve({ ok: false, message: "Socket not connected." });
+        return;
+      }
+      this.socket.emit(
+        "sendConsultationMessage",
+        { consultationId, userId, text },
+        (res: any) => resolve(res || { ok: false, message: "No response from server." }),
+      );
+    });
+  }
+
+  deleteConsultationMessage(
+    consultationId: string,
+    messageId: string,
+    userId: string,
+  ): Promise<{ ok: boolean; deletedId?: string; message?: string }> {
+    return new Promise((resolve) => {
+      if (!this.socket) {
+        resolve({ ok: false, message: "Socket not connected." });
+        return;
+      }
+      this.socket.emit(
+        "deleteConsultationMessage",
+        { consultationId, messageId, userId },
+        (res: any) => resolve(res || { ok: false, message: "No response from server." }),
+      );
+    });
+  }
+
+  emitConsultationTyping(
+    consultationId: string,
+    userId: string,
+    userName: string,
+    isTyping: boolean,
+  ) {
+    if (!this.socket || !consultationId) return;
+    this.socket.emit("consultationTyping", {
+      consultationId,
+      userId,
+      userName,
+      isTyping,
+    });
+  }
+
+  onConsultationMessageNew(callback: (data: { consultationId: string; message: any }) => void) {
+    this.on("consultationMessageNew", callback);
+    return () => this.off("consultationMessageNew", callback);
+  }
+
+  onConsultationMessageDeleted(callback: (data: { consultationId: string; deletedId: string }) => void) {
+    this.on("consultationMessageDeleted", callback);
+    return () => this.off("consultationMessageDeleted", callback);
+  }
+
+  onConsultationUserTyping(
+    callback: (data: {
+      consultationId: string;
+      userId?: string;
+      userName?: string;
+      isTyping: boolean;
+    }) => void,
+  ) {
+    this.on("consultationUserTyping", callback);
+    return () => this.off("consultationUserTyping", callback);
+  }
+
+  onConsultationChatClosed(
+    callback: (data: {
+      consultationId: string;
+      reason?: string;
+      deleteAt?: string;
+    }) => void,
+  ) {
+    this.on("consultationChatClosed", callback);
+    return () => this.off("consultationChatClosed", callback);
   }
 }
 

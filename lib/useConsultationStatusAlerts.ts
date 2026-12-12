@@ -15,14 +15,6 @@ import {
 import { hydrateProviderOnline, isProviderOnline } from "./providerOnline";
 import socketService from "./socket";
 
-const PROVIDER_ROLES = new Set([
-  "doctor",
-  "nurse",
-  "physiotherapist",
-  "social worker",
-  "pharmacist",
-]);
-
 export function useConsultationStatusAlerts(): void {
   const { user } = useAuth();
 
@@ -34,16 +26,7 @@ export function useConsultationStatusAlerts(): void {
     const alertRole: ConsultationAlertRole = isPatient
       ? "patient"
       : "provider";
-    const socketRole = isPatient
-      ? "patient"
-      : PROVIDER_ROLES.has(roleRaw)
-        ? (roleRaw as
-            | "doctor"
-            | "nurse"
-            | "physiotherapist"
-            | "social worker"
-            | "pharmacist")
-        : undefined;
+    const socketRole = roleRaw || undefined;
 
     socketService.connect(user.userId, socketRole);
 

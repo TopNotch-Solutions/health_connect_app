@@ -449,6 +449,31 @@ const RequestCard = ({
               />
             </TouchableOpacity>
           ) : null}
+          {request.providerId ? (
+            <TouchableOpacity
+              style={[
+                styles.providerPhoneRow,
+                { marginTop: 8, backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" },
+              ]}
+              onPress={() =>
+                router.push({
+                  pathname: "/consultation-chat",
+                  params: {
+                    consultationId: request._id,
+                    otherPartyName: request.providerId?.fullname || "Provider",
+                    otherPartyRole: request.providerId?.role || "",
+                  },
+                })
+              }
+              activeOpacity={0.7}
+            >
+              <Feather name="message-circle" size={14} color="#1D4ED8" />
+              <Text style={[styles.providerPhone, { color: "#1D4ED8" }]}>
+                {request.status === "completed" ? "View Messages" : "Message Provider"}
+              </Text>
+              <Feather name="chevron-right" size={16} color="#1D4ED8" />
+            </TouchableOpacity>
+          ) : null}
           {request.providerId.bio ? (
             <Text style={styles.providerBio}>{request.providerId.bio}</Text>
           ) : null}
