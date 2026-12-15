@@ -42,6 +42,12 @@ import { getUserFacingErrorMessage } from "../../../../lib/userFacingError";
 import ProviderPrescriptionPanel from "../../../../components/(provider)/ProviderPrescriptionPanel";
 import PostalAddressConfirmModal from "../../../../components/(patient)/PostalAddressConfirmModal";
 import { showAlertDialog } from "@/components/AlertDialog";
+import {
+  hasConsultationCredits,
+  isNoConsultationCreditsError,
+  NO_CONSULTATION_CREDITS_MESSAGE,
+  NO_CONSULTATION_CREDITS_TITLE,
+} from "../../../../lib/consultationCredits";
 
 interface PrescriptionData {
   _id: string;
@@ -139,6 +145,26 @@ export default function ProviderRequests() {
   const { startRoute } = useRoute();
   const { user } = useAuth();
   const router = useRouter();
+
+  const promptNoConsultationCredits = useCallback(() => {
+    // Dismiss any stacked modal first so the branded dialog can present.
+    setShowPostalAddressModal(false);
+    setTimeout(() => {
+      showAlertDialog(
+        NO_CONSULTATION_CREDITS_TITLE,
+        NO_CONSULTATION_CREDITS_MESSAGE,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Go to Account",
+            onPress: () =>
+              router.push("/(app)/(provider)/(tabs)/wallet" as any),
+          },
+        ],
+        { cancelable: true },
+      );
+    }, 280);
+  }, [router]);
   const [showPostalAddressModal, setShowPostalAddressModal] = useState(false);
   const [pendingAcceptRequest, setPendingAcceptRequest] =
     useState<Request | null>(null);
@@ -926,6 +952,11 @@ export default function ProviderRequests() {
 
     if (acceptInFlightRef.current || actionLoading) return;
 
+    if (!hasConsultationCredits(user.consultations)) {
+      promptNoConsultationCredits();
+      return;
+    }
+
     const currentUserId = user.userId; // Store userId to avoid issues if user becomes null
 
     acceptInFlightRef.current = true;
@@ -1040,10 +1071,14 @@ export default function ProviderRequests() {
       );
     } catch (error: any) {
       console.error("Error accepting request:", error);
-      Alert.alert(
-        "Error",
-        getUserFacingErrorMessage(error, "Failed to accept request"),
-      );
+      if (isNoConsultationCreditsError(error)) {
+        promptNoConsultationCredits();
+      } else {
+        showAlertDialog(
+          "Error",
+          getUserFacingErrorMessage(error, "Failed to accept request"),
+        );
+      }
     } finally {
       acceptInFlightRef.current = false;
       setActionLoading((prev) =>

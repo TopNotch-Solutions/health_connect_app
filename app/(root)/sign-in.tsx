@@ -6,7 +6,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -26,15 +25,16 @@ import {
 } from "../../lib/iosInputStyles";
 
 const COLORS = {
-  bg: "#FAFFFE",
-  textDark: "#14532D",
-  textMuted: "#4B5563",
-  green: "#16A34A",
-  greenSoft: "rgba(187, 247, 208, 0.45)",
-  placeholder: "#C4A574",
-  inputBorder: "#BBF7D0",
+  bg: "#FFFFFF",
+  textDark: "#0F3D24",
+  textMuted: "#6B7280",
+  green: "#22C55E",
+  greenDeep: "#16A34A",
+  greenSoft: "#DCFCE7",
+  greenWash: "#ECFDF5",
+  placeholder: "#9CA3AF",
+  inputBorder: "#E5E7EB",
   white: "#FFFFFF",
-  footer: "#6B7280",
 };
 
 const RETURNING_USER_KEY = "has-opened-sign-in-v1";
@@ -95,13 +95,13 @@ const SignInScreen = () => {
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(logoPulse, {
-          toValue: 1.08,
-          duration: 900,
+          toValue: 1.06,
+          duration: 1000,
           useNativeDriver: true,
         }),
         Animated.timing(logoPulse, {
           toValue: 1,
-          duration: 900,
+          duration: 1000,
           useNativeDriver: true,
         }),
       ]),
@@ -273,9 +273,26 @@ const SignInScreen = () => {
     return (
       <ScreenLayout backgroundColor={COLORS.bg}>
         <View style={styles.root}>
-          <View style={styles.bgBlobTop} pointerEvents="none" />
-          <View style={styles.bgBlobMid} pointerEvents="none" />
-          <View style={styles.bgBlobBottom} pointerEvents="none" />
+          {/* Top decorative atmosphere */}
+          <View style={styles.topDecor} pointerEvents="none">
+            <View style={styles.topCurveOuter} />
+            <View style={styles.topCurveMid} />
+            <View style={styles.topCurveInner} />
+            <View style={styles.stethoscopeWrap}>
+              <MaterialCommunityIcons
+                name="stethoscope"
+                size={120}
+                color="rgba(34, 197, 94, 0.22)"
+              />
+            </View>
+          </View>
+
+          {/* Bottom decorative atmosphere */}
+          <View style={styles.bottomDecor} pointerEvents="none">
+            <View style={styles.bottomCurveOuter} />
+            <View style={styles.bottomCurveMid} />
+            <View style={styles.bottomCurveInner} />
+          </View>
 
           <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
             <KeyboardAwareScrollView
@@ -294,28 +311,30 @@ const SignInScreen = () => {
                     { transform: [{ scale: logoPulse }] },
                   ]}
                 >
-                  <View style={styles.logoBadgeInner}>
-                    <MaterialCommunityIcons
-                      name="heart-pulse"
-                      size={36}
-                      color={COLORS.white}
-                    />
-                  </View>
+                  <MaterialCommunityIcons
+                    name="heart-pulse"
+                    size={38}
+                    color={COLORS.white}
+                  />
                   <View style={styles.logoSpark}>
-                    <Feather name="zap" size={12} color="#F59E0B" />
+                    <Feather name="zap" size={11} color="#F59E0B" />
                   </View>
                 </Animated.View>
-                <Text style={styles.brandTitle}>Health Connect</Text>
+                <Text style={styles.brandTitle}>Health Connect Namibia</Text>
                 <Text style={styles.brandTagline}>Care that finds you</Text>
               </View>
 
               {greetingReady ? (
-                <>
-                  <Text style={styles.greeting}>Hello There</Text>
-                  <Text style={styles.greetingSub}>
-                    {isReturningUser ? "Welcome back" : "Welcome"}
+                <View style={styles.greetingBlock}>
+                  <Text style={styles.greetingHello}>Hello There!</Text>
+                  <Text style={styles.greetingWelcome}>
+                    {isReturningUser ? "Welcome Back" : "Welcome"}
                   </Text>
-                </>
+                  <View style={styles.welcomeUnderline} />
+                  <Text style={styles.greetingHint}>
+                    Please log in to your account to continue.
+                  </Text>
+                </View>
               ) : (
                 <View style={styles.greetingPlaceholder} />
               )}
@@ -366,7 +385,7 @@ const SignInScreen = () => {
                   <MaterialCommunityIcons
                     name="email-outline"
                     size={iosInputIconSize}
-                    color={emailError ? "#EF4444" : COLORS.green}
+                    color={emailError ? "#EF4444" : COLORS.greenDeep}
                   />
                   <TextInput
                     style={[styles.inputText, withIosTextInputStyle()]}
@@ -396,7 +415,7 @@ const SignInScreen = () => {
                   <MaterialCommunityIcons
                     name="lock-outline"
                     size={iosInputIconSize}
-                    color={passwordError ? "#EF4444" : COLORS.green}
+                    color={passwordError ? "#EF4444" : COLORS.greenDeep}
                   />
                   <TextInput
                     style={[styles.inputText, withIosTextInputStyle()]}
@@ -414,7 +433,7 @@ const SignInScreen = () => {
                     <Feather
                       name={showPassword ? "eye" : "eye-off"}
                       size={iosInputIconSize}
-                      color={COLORS.green}
+                      color={COLORS.placeholder}
                     />
                   </TouchableOpacity>
                 </View>
@@ -423,23 +442,28 @@ const SignInScreen = () => {
                 ) : null}
               </View>
 
-              <View style={styles.ctaGlowWrap}>
-                <TouchableOpacity
-                  style={[
-                    styles.ctaButton,
-                    isLoading && styles.ctaButtonDisabled,
-                  ]}
-                  onPress={handleSignIn}
-                  disabled={isLoading}
-                  activeOpacity={0.85}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator color={COLORS.white} size="small" />
-                  ) : (
-                    <Text style={styles.ctaText}>Log in</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={[
+                  styles.ctaButton,
+                  isLoading && styles.ctaButtonDisabled,
+                ]}
+                onPress={handleSignIn}
+                disabled={isLoading}
+                activeOpacity={0.85}
+              >
+                {isLoading ? (
+                  <ActivityIndicator color={COLORS.white} size="small" />
+                ) : (
+                  <View style={styles.ctaRow}>
+                    <Text style={styles.ctaText}>Log In</Text>
+                    <Feather
+                      name="arrow-right"
+                      size={20}
+                      color={COLORS.white}
+                    />
+                  </View>
+                )}
+              </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.forgotWrap}
@@ -450,7 +474,7 @@ const SignInScreen = () => {
                   })
                 }
               >
-                <Text style={styles.forgotText}>Forgot Password?</Text>
+                <Text style={styles.forgotText}>Forgot your password?</Text>
               </TouchableOpacity>
 
               <View style={styles.signUpRow}>
@@ -469,18 +493,6 @@ const SignInScreen = () => {
                 </TouchableOpacity>
               </View>
             </KeyboardAwareScrollView>
-
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>
-                A digital health solution by{" "}
-                <Text
-                  style={styles.footerLink}
-                  onPress={() => Linking.openURL("https://kopanovertex.com")}
-                >
-                  Kopano-Vertex Trading CC
-                </Text>
-              </Text>
-            </View>
           </Animated.View>
         </View>
         <StatusBar style="dark" />
@@ -508,70 +520,113 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 28,
-    paddingTop: Platform.OS === "ios" ? 8 : 24,
-    paddingBottom: 16,
+    paddingTop: Platform.OS === "ios" ? 12 : 28,
+    paddingBottom: 120,
   },
-  bgBlobTop: {
+  topDecor: {
     position: "absolute",
-    top: -40,
-    right: -60,
-    width: 220,
+    top: 0,
+    right: 0,
+    width: 260,
     height: 220,
+    overflow: "hidden",
+  },
+  topCurveOuter: {
+    position: "absolute",
+    top: -70,
+    right: -50,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: COLORS.greenWash,
+  },
+  topCurveMid: {
+    position: "absolute",
+    top: -30,
+    right: -70,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: COLORS.greenSoft,
+    opacity: 0.85,
+  },
+  topCurveInner: {
+    position: "absolute",
+    top: 30,
+    right: -40,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: "rgba(34, 197, 94, 0.18)",
+  },
+  stethoscopeWrap: {
+    position: "absolute",
+    top: 28,
+    right: 8,
+    transform: [{ rotate: "-18deg" }],
+  },
+  bottomDecor: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 160,
+    overflow: "hidden",
+  },
+  bottomCurveOuter: {
+    position: "absolute",
+    bottom: -90,
+    left: -40,
+    width: 280,
+    height: 220,
+    borderRadius: 140,
+    backgroundColor: COLORS.greenWash,
+  },
+  bottomCurveMid: {
+    position: "absolute",
+    bottom: -70,
+    left: 40,
+    width: 220,
+    height: 180,
     borderRadius: 110,
     backgroundColor: COLORS.greenSoft,
+    opacity: 0.9,
   },
-  bgBlobMid: {
+  bottomCurveInner: {
     position: "absolute",
-    top: 120,
-    left: -80,
+    bottom: -50,
+    right: 40,
     width: 180,
-    height: 180,
+    height: 150,
     borderRadius: 90,
-    backgroundColor: "rgba(134, 239, 172, 0.25)",
-  },
-  bgBlobBottom: {
-    position: "absolute",
-    bottom: 140,
-    right: -40,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: COLORS.greenSoft,
+    backgroundColor: "rgba(34, 197, 94, 0.2)",
   },
   brandHero: {
     alignItems: "center",
     marginBottom: 28,
-    marginTop: 8,
+    marginTop: 4,
   },
   logoBadge: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
-    backgroundColor: COLORS.green,
+    width: 78,
+    height: 78,
+    borderRadius: 22,
+    backgroundColor: COLORS.greenDeep,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
-    shadowColor: COLORS.green,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
+    shadowColor: COLORS.greenDeep,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.28,
     shadowRadius: 16,
-    elevation: 10,
-  },
-  logoBadgeInner: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
+    elevation: 8,
   },
   logoSpark: {
     position: "absolute",
-    top: -4,
-    right: -4,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    top: -5,
+    right: -5,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: "#FFFBEB",
     borderWidth: 2,
     borderColor: COLORS.white,
@@ -579,33 +634,49 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   brandTitle: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: "800",
     color: COLORS.textDark,
     letterSpacing: -0.4,
+    textAlign: "center",
   },
   brandTagline: {
     fontSize: 14,
-    fontWeight: "600",
-    color: COLORS.textMuted,
+    fontWeight: "500",
+    color: COLORS.textDark,
     marginTop: 4,
   },
-  greeting: {
-    fontSize: 34,
-    fontWeight: "700",
-    color: COLORS.textDark,
-    letterSpacing: -0.5,
+  greetingBlock: {
+    marginBottom: 24,
   },
-  greetingSub: {
-    fontSize: 34,
+  greetingHello: {
+    fontSize: 22,
     fontWeight: "700",
+    color: COLORS.greenDeep,
+    marginBottom: 2,
+  },
+  greetingWelcome: {
+    fontSize: 34,
+    fontWeight: "800",
     color: COLORS.textDark,
-    letterSpacing: -0.5,
-    marginBottom: 28,
+    letterSpacing: -0.6,
+  },
+  welcomeUnderline: {
+    width: 92,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COLORS.greenDeep,
+    marginTop: 6,
+    marginBottom: 10,
+  },
+  greetingHint: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    lineHeight: 20,
   },
   greetingPlaceholder: {
-    height: 90,
-    marginBottom: 28,
+    height: 110,
+    marginBottom: 24,
   },
   credentialErrorBox: {
     flexDirection: "row",
@@ -629,24 +700,19 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "700",
     color: COLORS.textDark,
     marginBottom: 8,
-    marginLeft: 4,
   },
   inputField: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: COLORS.white,
-    borderRadius: 12,
-    paddingHorizontal: 20,
+    borderRadius: 14,
+    paddingHorizontal: 16,
     paddingVertical: 4,
-    borderWidth: 2,
-    shadowColor: COLORS.green,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1.5,
+    minHeight: 54,
   },
   inputText: {
     flex: 1,
@@ -658,79 +724,61 @@ const styles = StyleSheet.create({
     color: "#EF4444",
     fontSize: 13,
     marginTop: 6,
-    marginLeft: 16,
-  },
-  ctaGlowWrap: {
-    marginTop: 8,
-    marginBottom: 20,
-    shadowColor: COLORS.green,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.55,
-    shadowRadius: 20,
-    elevation: 10,
+    marginLeft: 4,
   },
   ctaButton: {
-    backgroundColor: COLORS.green,
+    marginTop: 8,
+    marginBottom: 18,
+    backgroundColor: COLORS.greenDeep,
     borderRadius: 999,
-    paddingVertical: 18,
+    paddingVertical: 17,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#15803D",
+    shadowColor: COLORS.greenDeep,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 6,
   },
   ctaButtonDisabled: {
     backgroundColor: "#9CA3AF",
-    borderColor: "#6B7280",
+    shadowOpacity: 0,
+  },
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   ctaText: {
     color: COLORS.white,
     fontSize: 18,
     fontWeight: "700",
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   forgotWrap: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 18,
   },
   forgotText: {
-    color: COLORS.textDark,
-    fontSize: 16,
+    color: COLORS.greenDeep,
+    fontSize: 15,
     fontWeight: "600",
-    textDecorationLine: "underline",
   },
   signUpRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     flexWrap: "wrap",
+    marginBottom: 24,
   },
   signUpMuted: {
     color: COLORS.textMuted,
-    fontSize: 15,
+    fontSize: 14,
   },
   signUpLink: {
-    color: COLORS.textDark,
-    fontSize: 15,
+    color: COLORS.greenDeep,
+    fontSize: 14,
     fontWeight: "700",
-    textDecorationLine: "underline",
-  },
-  footer: {
-    paddingHorizontal: 28,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: COLORS.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
-  },
-  footerText: {
-    textAlign: "center",
-    fontSize: 10,
-    color: COLORS.footer,
-    lineHeight: 14,
-  },
-  footerLink: {
-    color: COLORS.footer,
-    fontWeight: "600",
   },
   errorTitle: {
     color: "#DC2626",
@@ -746,7 +794,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.greenDeep,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,

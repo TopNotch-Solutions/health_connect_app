@@ -366,7 +366,7 @@ export default function RegistrationScreen() {
         formData.dateOfBirth,
       );
       if (!idCheck.valid) {
-        newErrors.nationalId = idCheck.error;
+        newErrors.nationalId = idCheck.error || "Invalid National ID";
       }
       if (!formData.idDocumentFront)
         newErrors.idDocumentFront = "Please upload the front of your ID";
@@ -465,14 +465,10 @@ export default function RegistrationScreen() {
           headers: { "Content-Type": "multipart/form-data" },
         },
       );
-      if (response.status === 201) {
-        Alert.alert(
-          "Registration Complete!",
-          "Your account has been created successfully. Please sign in.",
-          [{ text: "OK", onPress: () => router.replace("/(root)/sign-in") }],
-        );
+      if (response.status === 201 || response.status === 200) {
+        router.replace("/(root)/registration-success");
       } else {
-        // Handle cases where the server might respond with a non-201 success code
+        // Handle cases where the server might respond with a non-success code
         throw new Error(response.data.message || "An unknown error occurred.");
       }
     } catch (error: any) {

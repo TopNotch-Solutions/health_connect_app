@@ -5,6 +5,7 @@ export default function RootLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="selection" />
       <Stack.Screen name="sign-in" />
+      <Stack.Screen name="registration-success" />
     </Stack>
   );
 }

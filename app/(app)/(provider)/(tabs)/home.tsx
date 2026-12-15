@@ -53,7 +53,13 @@ import { logViewMountDebug } from "../../../../lib/viewErrorLogger";
 import { AUTH_COLORS } from "../../../../lib/authScreenTheme";
 import { canShowPatientPhone } from "../../../../lib/patientContactVisibility";
 import PostalAddressConfirmModal from "../../../../components/(patient)/PostalAddressConfirmModal";
-import { showAlertDialog } from "@/components/AlertDialog";
+import { AlertDialogHost, showAlertDialog } from "@/components/AlertDialog";
+import {
+  hasConsultationCredits,
+  isNoConsultationCreditsError,
+  NO_CONSULTATION_CREDITS_MESSAGE,
+  NO_CONSULTATION_CREDITS_TITLE,
+} from "../../../../lib/consultationCredits";
 
 export default function ProviderHome() {
   const INCOMING_PAGE_SIZE = 20;
@@ -80,6 +86,26 @@ export default function ProviderHome() {
   const acceptInFlightRef = useRef(false);
   const { user, updateUser } = useAuth();
   const router = useRouter();
+
+  const promptNoConsultationCredits = useCallback(() => {
+    // Close request modal first so the branded dialog isn't trapped behind it.
+    setSelectedRequest(null);
+    setTimeout(() => {
+      showAlertDialog(
+        NO_CONSULTATION_CREDITS_TITLE,
+        NO_CONSULTATION_CREDITS_MESSAGE,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Go to Account",
+            onPress: () =>
+              router.push("/(app)/(provider)/(tabs)/wallet" as any),
+          },
+        ],
+        { cancelable: true },
+      );
+    }, 280);
+  }, [router]);
 
   // Online/Offline toggle - provider can manually toggle, but only if verified
   const [isOnline, setIsOnline] = useState(false);
@@ -935,6 +961,10 @@ export default function ProviderHome() {
       );
       return;
     }
+    if (!hasConsultationCredits(user.consultations)) {
+      promptNoConsultationCredits();
+      return;
+    }
     acceptInFlightRef.current = true;
     setActionLoading({ requestId: request._id, action: "accept" });
     try {
@@ -959,10 +989,14 @@ export default function ProviderHome() {
       router.push("/(app)/(provider)/requests" as any);
     } catch (err: any) {
       console.error("Pharmacist accept error:", err);
-      Alert.alert(
-        "Error",
-        getUserFacingErrorMessage(err, "Failed to accept request."),
-      );
+      if (isNoConsultationCreditsError(err)) {
+        promptNoConsultationCredits();
+      } else {
+        showAlertDialog(
+          "Error",
+          getUserFacingErrorMessage(err, "Failed to accept request."),
+        );
+      }
     } finally {
       acceptInFlightRef.current = false;
       setActionLoading((prev) =>
@@ -1004,6 +1038,11 @@ export default function ProviderHome() {
         "Please go online to accept consultation requests.",
         [{ text: "OK" }],
       );
+      return;
+    }
+
+    if (!hasConsultationCredits(user.consultations)) {
+      promptNoConsultationCredits();
       return;
     }
 
@@ -1078,10 +1117,14 @@ export default function ProviderHome() {
       })();
     } catch (error: any) {
       console.error("Error accepting request:", error);
-      Alert.alert(
-        "Error",
-        getUserFacingErrorMessage(error, "Failed to accept request"),
-      );
+      if (isNoConsultationCreditsError(error)) {
+        promptNoConsultationCredits();
+      } else {
+        showAlertDialog(
+          "Error",
+          getUserFacingErrorMessage(error, "Failed to accept request"),
+        );
+      }
     } finally {
       acceptInFlightRef.current = false;
       setActionLoading((prev) =>
@@ -1856,6 +1899,7 @@ export default function ProviderHome() {
               </View>
             </View>
           </View>
+          <AlertDialogHost active={!!selectedRequest} embedded />
         </Modal>
       )}
 

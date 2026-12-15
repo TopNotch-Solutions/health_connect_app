@@ -514,10 +514,12 @@ export default function ProviderRegistrationScreen() {
   const [step, setStep] = useState<Step>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showDobPicker, setShowDobPicker] = useState(false);
   const [isDetectingPharmacyLocation, setIsDetectingPharmacyLocation] =
     useState(false);
   const [expirationDate, setExpirationDate] = useState<Date>(new Date());
   const iosExpiryBeforeEdit = useRef<Date | null>(null);
+  const iosDobBeforeEdit = useRef<Date | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showDisclaimer, setShowDisclaimer] = useState(true);
@@ -541,6 +543,7 @@ export default function ProviderRegistrationScreen() {
     agreeToTerms: false,
     nationalId: "",
     gender: "",
+    dateOfBirth: new Date(1990, 0, 1),
   });
 
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -602,6 +605,7 @@ export default function ProviderRegistrationScreen() {
     confirmPassword?: string;
     nationalId?: string;
     gender?: string;
+    dateOfBirth?: string;
     terms?: string;
   }>({});
 
@@ -822,6 +826,41 @@ export default function ProviderRegistrationScreen() {
     setShowDatePicker(false);
   };
 
+  const onDateOfBirthChange = (event: any, selectedDate?: Date) => {
+    if (Platform.OS === "android") {
+      setShowDobPicker(false);
+    }
+    if (event?.type === "dismissed") return;
+    if (selectedDate) {
+      setAccountInfo((prev) => ({ ...prev, dateOfBirth: selectedDate }));
+      if (accountErrors.dateOfBirth || accountErrors.nationalId) {
+        setAccountErrors((prev) => {
+          const next = { ...prev };
+          delete next.dateOfBirth;
+          delete next.nationalId;
+          return next;
+        });
+      }
+    }
+  };
+
+  const openDobPicker = () => {
+    iosDobBeforeEdit.current = accountInfo.dateOfBirth;
+    setShowDobPicker(true);
+  };
+
+  const confirmIosDob = () => setShowDobPicker(false);
+
+  const cancelIosDob = () => {
+    if (iosDobBeforeEdit.current) {
+      setAccountInfo((prev) => ({
+        ...prev,
+        dateOfBirth: iosDobBeforeEdit.current as Date,
+      }));
+    }
+    setShowDobPicker(false);
+  };
+
   // --- specialization toggle ---
   const toggleSpecialization = (specTitle: string) => {
     setProfessionalDetails((prev) => {
@@ -918,12 +957,15 @@ export default function ProviderRegistrationScreen() {
         newErrors.confirmPassword = "Please confirm your password";
       else if (accountInfo.password !== accountInfo.confirmPassword)
         newErrors.confirmPassword = "Passwords do not match";
+      if (!accountInfo.dateOfBirth) {
+        newErrors.dateOfBirth = "Date of birth is required";
+      }
       const idCheck = validateNamibianNationalId(
         accountInfo.nationalId,
         accountInfo.dateOfBirth,
       );
       if (!idCheck.valid) {
-        newErrors.nationalId = idCheck.error;
+        newErrors.nationalId = idCheck.error || "Invalid National ID";
       }
       if (!accountInfo.gender) newErrors.gender = "Please select your gender";
       if (!documents.idDocumentFront)
@@ -944,6 +986,8 @@ export default function ProviderRegistrationScreen() {
           accountErrors.confirmPassword = newErrors.confirmPassword;
         if (newErrors.nationalId)
           accountErrors.nationalId = newErrors.nationalId;
+        if (newErrors.dateOfBirth)
+          accountErrors.dateOfBirth = newErrors.dateOfBirth;
         if (newErrors.gender) accountErrors.gender = newErrors.gender;
         if (newErrors.terms) accountErrors.terms = newErrors.terms;
 
@@ -1127,6 +1171,7 @@ export default function ProviderRegistrationScreen() {
       ["role", role],
       ["nationalId", accountInfo.nationalId || ""],
       ["gender", accountInfo.gender || ""],
+      ["dateOfBirth", accountInfo.dateOfBirth.toISOString()],
       ["address", professionalDetails.address || ""],
       ["governingCouncil", professionalDetails.governingCouncil],
       ["hpcnaNumber", professionalDetails.hpcnaNumber],
@@ -1242,6 +1287,7 @@ export default function ProviderRegistrationScreen() {
       return;
     }
     if (!accountInfo.nationalId) missing.push("National ID Number");
+    if (!accountInfo.dateOfBirth) missing.push("Date of Birth");
     if (!accountInfo.gender) missing.push("Gender");
     if (!professionalDetails.hpcnaNumber)
       missing.push("HPCNA Registration Number");
@@ -1290,9 +1336,8 @@ export default function ProviderRegistrationScreen() {
       );
 
       if (res && (res.status === 201 || res.status === 200)) {
-        // Reset navigation stack and redirect to sign-in
-        // Using replace prevents going back to registration page
-        router.replace("/(root)/sign-in");
+        // Reset navigation stack and show pending-approval success screen
+        router.replace("/(root)/registration-success");
       } else {
         const errorMsg = res?.data?.message ?? "Unable to register.";
         console.error("? Registration error:", errorMsg);
@@ -1511,6 +1556,69 @@ export default function ProviderRegistrationScreen() {
                 </TouchableOpacity>
               </View>
             </FieldBlock>
+
+            <FieldBlock
+              label="Date of birth"
+              error={accountErrors.dateOfBirth}
+            >
+              <TouchableOpacity
+                onPress={openDobPicker}
+                style={fieldInputStyle(!!accountErrors.dateOfBirth)}
+                activeOpacity={0.7}
+              >
+                <Text style={regStyles.dateText}>
+                  {accountInfo.dateOfBirth.toLocaleDateString()}
+                </Text>
+              </TouchableOpacity>
+              {showDobPicker && Platform.OS === "android" ? (
+                <DateTimePicker
+                  value={accountInfo.dateOfBirth}
+                  mode="date"
+                  display="default"
+                  onChange={onDateOfBirthChange}
+                  maximumDate={new Date()}
+                />
+              ) : null}
+            </FieldBlock>
+
+            {showDobPicker && Platform.OS === "ios" ? (
+              <Modal
+                transparent
+                animationType="slide"
+                visible={showDobPicker}
+                onRequestClose={cancelIosDob}
+              >
+                <View style={regStyles.iosPickerOverlay}>
+                  <TouchableOpacity
+                    style={regStyles.iosPickerBackdrop}
+                    activeOpacity={1}
+                    onPress={cancelIosDob}
+                  />
+                  <View style={regStyles.iosPickerSheet}>
+                    <View style={regStyles.iosPickerToolbar}>
+                      <TouchableOpacity onPress={cancelIosDob} hitSlop={12}>
+                        <Text style={regStyles.iosPickerCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <Text style={regStyles.iosPickerTitle}>
+                        Date of birth
+                      </Text>
+                      <TouchableOpacity onPress={confirmIosDob} hitSlop={12}>
+                        <Text style={regStyles.iosPickerDone}>Done</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={accountInfo.dateOfBirth}
+                      mode="date"
+                      display="spinner"
+                      themeVariant="light"
+                      onChange={onDateOfBirthChange}
+                      maximumDate={new Date()}
+                      style={regStyles.iosPicker}
+                    />
+                  </View>
+                </View>
+              </Modal>
+            ) : null}
 
             <FieldBlock
               label="National ID number"
@@ -2249,6 +2357,10 @@ export default function ProviderRegistrationScreen() {
               <ReviewRow label="Full Name" value={accountInfo.fullname} />
               <ReviewRow label="Email" value={accountInfo.email} />
               <ReviewRow label="Mobile" value={accountInfo.cellphoneNumber} />
+              <ReviewRow
+                label="Date of Birth"
+                value={accountInfo.dateOfBirth.toLocaleDateString()}
+              />
               <ReviewRow label="National ID" value={accountInfo.nationalId} />
               <ReviewRow label="Gender" value={accountInfo.gender} />
 

@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   FlatList,
   Image,
@@ -17,15 +16,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import ScreenLayout, { SCREEN_EDGES_STACK } from "../../../../components/ScreenLayout";
-import { AuthBackgroundDecor } from "../../../../components/AuthScreenLayout";
 import AilmentCard from "../../../../components/(patient)/AilmentCard";
 import CreateRequestModal from "../../../../components/(patient)/CreateRequestModal";
 import HistoryCard, {
   HistoryItem,
 } from "../../../../components/(patient)/HistoryCard";
+import { appModalBottomSheetStyles } from "../../../../components/app/AppBottomSheetUI";
+import { AuthBackgroundDecor } from "../../../../components/AuthScreenLayout";
+import ScreenLayout, {
+  SCREEN_EDGES_STACK,
+} from "../../../../components/ScreenLayout";
 import { useAuth } from "../../../../context/AuthContext";
-import apiClient from "../../../../lib/api";
 import {
   clearAilmentCategoriesCache,
   getCachedAilmentCategories,
@@ -33,14 +34,21 @@ import {
   prefetchAilmentCategoryImages,
   setCachedAilmentCategories,
 } from "../../../../lib/ailmentCache";
+import apiClient from "../../../../lib/api";
+import { AUTH_COLORS } from "../../../../lib/authScreenTheme";
 import { buildBackendAssetUrl } from "../../../../lib/backend";
+import { alertConsultationSubmitted } from "../../../../lib/consultationAlert";
 import { getLocationCoordinates } from "../../../../lib/geocoding";
 import { ensureForegroundLocationPermission } from "../../../../lib/locationPermission";
-import { PrescriptionFile, uploadPrescription } from "../../../../lib/prescription";
-import { alertConsultationSubmitted } from "../../../../lib/consultationAlert";
+import {
+  isPatientAccountVerified,
+  promptPatientAccountPendingApproval,
+} from "../../../../lib/patientVerification";
+import {
+  PrescriptionFile,
+  uploadPrescription,
+} from "../../../../lib/prescription";
 import socketService from "../../../../lib/socket";
-import { AUTH_COLORS } from "../../../../lib/authScreenTheme";
-import { appModalBottomSheetStyles } from "../../../../components/app/AppBottomSheetUI";
 
 interface Advert {
   _id: string;
@@ -56,11 +64,17 @@ type SectionHeaderProps = {
   title: string;
   subtitle: string;
   onSeeAll?: () => void;
-  /** Use neutral styling (no green) — for service sections */
+  /** Use neutral styling (no green) ï¿½ for service sections */
   neutral?: boolean;
 };
 
-function SectionHeader({ icon, title, subtitle, onSeeAll, neutral }: SectionHeaderProps) {
+function SectionHeader({
+  icon,
+  title,
+  subtitle,
+  onSeeAll,
+  neutral,
+}: SectionHeaderProps) {
   const iconColor = neutral ? AUTH_COLORS.textDark : AUTH_COLORS.green;
   const linkColor = neutral ? AUTH_COLORS.textDark : AUTH_COLORS.green;
 
@@ -81,7 +95,11 @@ function SectionHeader({ icon, title, subtitle, onSeeAll, neutral }: SectionHead
         </View>
       </View>
       {onSeeAll ? (
-        <TouchableOpacity onPress={onSeeAll} style={styles.seeAllBtn} activeOpacity={0.85}>
+        <TouchableOpacity
+          onPress={onSeeAll}
+          style={styles.seeAllBtn}
+          activeOpacity={0.85}
+        >
           <Text style={[styles.linkText, neutral && styles.linkTextNeutral]}>
             See all
           </Text>
@@ -214,8 +232,7 @@ export default function PatientHomeScreen() {
         response.data.adverts.forEach((advert: Advert) => {
           const imageUri = buildBackendAssetUrl("adverts", advert.image);
           if (imageUri) {
-            Image.prefetch(imageUri).catch((err) => {
-            });
+            Image.prefetch(imageUri).catch((err) => {});
           }
         });
       } else {
@@ -313,7 +330,7 @@ export default function PatientHomeScreen() {
     }
 
     try {
-      // Wait for socket connect — otherwise mount/focus races clear the list
+      // Wait for socket connect ï¿½ otherwise mount/focus races clear the list
       // and nothing retries until the user pull-to-refreshes.
       await socketService.waitForConnection(10000);
 
@@ -563,7 +580,9 @@ export default function PatientHomeScreen() {
           return;
         }
 
-        const coords = await getLocationCoordinates({ requestPermission: false });
+        const coords = await getLocationCoordinates({
+          requestPermission: false,
+        });
         setLocation({
           latitude: coords.latitude,
           longitude: coords.longitude,
@@ -576,6 +595,10 @@ export default function PatientHomeScreen() {
   }, []);
 
   const handleAilmentSelect = (ailment: any) => {
+    if (!isPatientAccountVerified(user)) {
+      promptPatientAccountPendingApproval();
+      return;
+    }
     setSelectedAilment(ailment);
     setModalVisible(true);
   };
@@ -602,12 +625,19 @@ export default function PatientHomeScreen() {
       residentialAddress: string;
     };
   }) => {
+    if (!isPatientAccountVerified(user)) {
+      promptPatientAccountPendingApproval();
+      throw new Error("Account is waiting for approval");
+    }
+
     // Use coordinates from the modal if provided, otherwise try to get current location
     let currentLocation = requestData.coordinates || location;
 
     if (!currentLocation) {
       try {
-        const coords = await getLocationCoordinates({ requestPermission: true });
+        const coords = await getLocationCoordinates({
+          requestPermission: true,
+        });
         currentLocation = coords;
         setLocation(coords);
       } catch {
@@ -686,7 +716,7 @@ export default function PatientHomeScreen() {
           const ailmentMappings = ailmentMappingsStr
             ? JSON.parse(ailmentMappingsStr)
             : {};
-            
+
           ailmentMappings[requestId] = requestData.ailmentCategory;
           await AsyncStorage.setItem(
             `ailment-mappings-${user.userId}`,
@@ -703,7 +733,7 @@ export default function PatientHomeScreen() {
       // Use setTimeout to ensure modal closes first
       setTimeout(() => {
         try {
-          router.push("/(app)/(patient)/waiting-room");
+          router.push("/(app)/(patient)/waiting-room" as any);
         } catch (navError) {
           console.error("? Navigation error:", navError);
         }
@@ -745,8 +775,7 @@ export default function PatientHomeScreen() {
 
   const greeting = getGreeting();
   const greetingIcon = getGreetingIcon();
-  const firstName =
-    user?.fullname?.trim().split(/\s+/)[0] || "there";
+  const firstName = user?.fullname?.trim().split(/\s+/)[0] || "there";
 
   return (
     <>
@@ -789,7 +818,7 @@ export default function PatientHomeScreen() {
                   </View>
                   <Text style={styles.heroName}>{firstName}</Text>
                   <Text style={styles.heroTagline}>
-                    Care that comes to you — book a visit in a few taps.
+                    Care that comes to you, book a visit in a few taps.
                   </Text>
                 </View>
                 <View style={styles.heroLogoWrap}>
@@ -810,47 +839,73 @@ export default function PatientHomeScreen() {
                 <View style={styles.statPill}>
                   <Feather name="heart" size={14} color={AUTH_COLORS.green} />
                   <Text style={styles.statPillText}>
-                    {ailmentCategories.length || "—"} services
+                    {ailmentCategories.length || "?"} services
                   </Text>
                 </View>
               </View>
             </View>
 
-            {/* Quick actions */}
-            <View style={styles.quickActionsRow}>
-              <TouchableOpacity
-                style={styles.quickAction}
-                activeOpacity={0.88}
-                onPress={() => router.push("/(app)/(patient)/all_ailments")}
-              >
-                <View style={[styles.quickActionIcon, styles.quickActionIconPrimary]}>
-                  <Feather name="grid" size={20} color={AUTH_COLORS.white} />
+            {/* Quick actions, or a quiet note while verification is pending */}
+            {!user?.isDocumentVerified ? (
+              <View style={styles.verificationCard}>
+                <View style={styles.verificationRail} />
+                <View style={styles.verificationCopy}>
+                  <Text style={styles.verificationTitle}>
+                    We&apos;re reviewing your account
+                  </Text>
+                  <Text style={styles.verificationBody}>
+                    Care booking unlocks after approval. You&apos;ll get a
+                    notification when you can continue.
+                  </Text>
                 </View>
-                <Text style={styles.quickActionLabel}>Browse care</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.quickAction}
-                activeOpacity={0.88}
-                onPress={() =>
-                  router.push("/(app)/(patient)/recent-activities")
-                }
-              >
-                <View style={styles.quickActionIcon}>
-                  <Feather name="activity" size={20} color={AUTH_COLORS.green} />
-                </View>
-                <Text style={styles.quickActionLabel}>My activity</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.quickAction}
-                activeOpacity={0.88}
-                onPress={() => router.push("/(app)/(patient)/profile")}
-              >
-                <View style={styles.quickActionIcon}>
-                  <Feather name="user" size={20} color={AUTH_COLORS.green} />
-                </View>
-                <Text style={styles.quickActionLabel}>Profile</Text>
-              </TouchableOpacity>
-            </View>
+              </View>
+            ) : (
+              <View style={styles.quickActionsRow}>
+                <TouchableOpacity
+                  style={styles.quickAction}
+                  activeOpacity={0.88}
+                  onPress={() => router.push("/(app)/(patient)/all_ailments")}
+                >
+                  <View
+                    style={[
+                      styles.quickActionIcon,
+                      styles.quickActionIconPrimary,
+                    ]}
+                  >
+                    <Feather name="grid" size={20} color={AUTH_COLORS.white} />
+                  </View>
+                  <Text style={styles.quickActionLabel}>Browse care</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.quickAction}
+                  activeOpacity={0.88}
+                  onPress={() =>
+                    router.push("/(app)/(patient)/recent-activities")
+                  }
+                >
+                  <View style={styles.quickActionIcon}>
+                    <Feather
+                      name="activity"
+                      size={20}
+                      color={AUTH_COLORS.green}
+                    />
+                  </View>
+                  <Text style={styles.quickActionLabel}>My activity</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.quickAction}
+                  activeOpacity={0.88}
+                  onPress={() =>
+                    router.push("/(app)/(patient)/profile" as any)
+                  }
+                >
+                  <View style={styles.quickActionIcon}>
+                    <Feather name="user" size={20} color={AUTH_COLORS.green} />
+                  </View>
+                  <Text style={styles.quickActionLabel}>Profile</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Adverts or Health Tips Section */}
             {adverts.length > 0 ? (
@@ -892,7 +947,10 @@ export default function PatientHomeScreen() {
                           zIndex: 1,
                         }}
                       >
-                        <ActivityIndicator size="small" color={AUTH_COLORS.green} />
+                        <ActivityIndicator
+                          size="small"
+                          color={AUTH_COLORS.green}
+                        />
                       </View>
                     )}
                     {!advertImageError &&
@@ -960,8 +1018,13 @@ export default function PatientHomeScreen() {
 
               {isLoadingAilments ? (
                 <View style={styles.loadingCard}>
-                  <ActivityIndicator size="small" color={AUTH_COLORS.textMuted} />
-                  <Text style={styles.mutedText}>Finding available services…</Text>
+                  <ActivityIndicator
+                    size="small"
+                    color={AUTH_COLORS.textMuted}
+                  />
+                  <Text style={styles.mutedText}>
+                    Finding available servicesï¿½
+                  </Text>
                 </View>
               ) : ailmentCategories.length > 0 ? (
                 <FlatList
@@ -979,8 +1042,14 @@ export default function PatientHomeScreen() {
                 />
               ) : (
                 <View style={styles.loadingCard}>
-                  <Feather name="inbox" size={28} color={AUTH_COLORS.textMuted} />
-                  <Text style={styles.mutedText}>No services available right now</Text>
+                  <Feather
+                    name="inbox"
+                    size={28}
+                    color={AUTH_COLORS.textMuted}
+                  />
+                  <Text style={styles.mutedText}>
+                    No services available right now
+                  </Text>
                 </View>
               )}
             </View>
@@ -1011,7 +1080,11 @@ export default function PatientHomeScreen() {
                     activeOpacity={0.85}
                   >
                     <Text style={styles.emptyCtaText}>Explore services</Text>
-                    <Feather name="arrow-right" size={16} color={AUTH_COLORS.white} />
+                    <Feather
+                      name="arrow-right"
+                      size={16}
+                      color={AUTH_COLORS.white}
+                    />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -1092,7 +1165,11 @@ export default function PatientHomeScreen() {
                           accessibilityRole="button"
                           accessibilityLabel="Close"
                         >
-                          <Feather name="x" size={18} color={AUTH_COLORS.white} />
+                          <Feather
+                            name="x"
+                            size={18}
+                            color={AUTH_COLORS.white}
+                          />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -1114,8 +1191,8 @@ export default function PatientHomeScreen() {
                       {!!selectedAdvert.contactNumber?.trim() && (
                         <TouchableOpacity
                           onPress={() => {
-                            const phone = selectedAdvert.contactNumber!
-                              .trim()
+                            const phone = selectedAdvert
+                              .contactNumber!.trim()
                               .replace(/\s+/g, "");
                             void Linking.openURL(`tel:${phone}`);
                           }}
@@ -1158,12 +1235,7 @@ export default function PatientHomeScreen() {
       {/* First-time user welcome modal (patient) */}
       <Modal visible={showWelcomeModal} animationType="slide" transparent>
         <View style={appModalBottomSheetStyles.overlay}>
-          <View
-            style={[
-              appModalBottomSheetStyles.sheet,
-              styles.welcomeSheet,
-            ]}
-          >
+          <View style={[appModalBottomSheetStyles.sheet, styles.welcomeSheet]}>
             <View style={appModalBottomSheetStyles.handle} />
             {/* Progress */}
             <View className="mb-4">
@@ -1172,12 +1244,18 @@ export default function PatientHomeScreen() {
                   Step {currentOnboardingStep + 1} of {onboardingSteps.length}
                 </Text>
                 <TouchableOpacity onPress={handleOnboardingSkip}>
-                  <Text style={styles.linkText} className="text-sm font-semibold">
+                  <Text
+                    style={styles.linkText}
+                    className="text-sm font-semibold"
+                  >
                     Skip
                   </Text>
                 </TouchableOpacity>
               </View>
-              <View className="w-full h-2 rounded-full" style={{ backgroundColor: "#E5E7EB" }}>
+              <View
+                className="w-full h-2 rounded-full"
+                style={{ backgroundColor: "#E5E7EB" }}
+              >
                 <View
                   style={{
                     height: "100%",
@@ -1212,10 +1290,16 @@ export default function PatientHomeScreen() {
                 </View>
               )}
 
-              <Text style={styles.sectionTitle} className="text-2xl font-bold text-center mb-4">
+              <Text
+                style={styles.sectionTitle}
+                className="text-2xl font-bold text-center mb-4"
+              >
                 {onboardingSteps[currentOnboardingStep].title}
               </Text>
-              <Text style={styles.mutedText} className="text-base text-center mb-8 px-4 leading-6">
+              <Text
+                style={styles.mutedText}
+                className="text-base text-center mb-8 px-4 leading-6"
+              >
                 {onboardingSteps[currentOnboardingStep].description}
               </Text>
             </View>
@@ -1230,7 +1314,10 @@ export default function PatientHomeScreen() {
                 style={{ borderColor: AUTH_COLORS.inputBorder }}
                 disabled={currentOnboardingStep === 0}
               >
-                <Text style={styles.mutedText} className="text-center font-semibold">
+                <Text
+                  style={styles.mutedText}
+                  className="text-center font-semibold"
+                >
                   Previous
                 </Text>
               </TouchableOpacity>
@@ -1385,6 +1472,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: AUTH_COLORS.textDark,
+  },
+  verificationCard: {
+    marginHorizontal: 20,
+    marginBottom: 24,
+    flexDirection: "row",
+    alignItems: "stretch",
+    backgroundColor: "#F9E8E8",
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: "#E4B4B4",
+    overflow: "hidden",
+    minHeight: 92,
+  },
+  verificationRail: {
+    width: 4,
+    backgroundColor: "#9B1C1C",
+  },
+  verificationCopy: {
+    flex: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+  },
+  verificationTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#641414",
+    letterSpacing: -0.2,
+    marginBottom: 6,
+  },
+  verificationBody: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#7F1D1D",
   },
   quickActionsRow: {
     flexDirection: "row",
@@ -1629,12 +1750,12 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   advertModalHeroImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: "100%",
     height: "100%",
   },
   advertModalHeroScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(6, 78, 59, 0.18)",
   },
   advertModalHeroTop: {

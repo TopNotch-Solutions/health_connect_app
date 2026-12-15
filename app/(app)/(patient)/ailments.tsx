@@ -31,6 +31,10 @@ import { iosInputIconSize, withIosTextInputStyle } from "../../../lib/iosInputSt
 import { alertConsultationSubmitted } from "../../../lib/consultationAlert";
 import { PrescriptionFile, uploadPrescription } from "../../../lib/prescription";
 import socketService from "../../../lib/socket";
+import {
+  isPatientAccountVerified,
+  promptPatientAccountPendingApproval,
+} from "../../../lib/patientVerification";
 
 interface Ailment {
   _id: string;
@@ -185,6 +189,11 @@ export default function AilmentsScreen() {
       residentialAddress: string;
     };
   }) => {
+    if (!isPatientAccountVerified(user)) {
+      promptPatientAccountPendingApproval();
+      throw new Error("Account is waiting for approval");
+    }
+
     let currentLocation = requestData.coordinates || location;
 
     if (!currentLocation) {
@@ -297,6 +306,10 @@ export default function AilmentsScreen() {
             <AilmentCard
               item={item}
               onPress={() => {
+                if (!isPatientAccountVerified(user)) {
+                  promptPatientAccountPendingApproval();
+                  return;
+                }
                 setSelectedAilment(item);
                 setModalVisible(true);
               }}
